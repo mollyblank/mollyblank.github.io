@@ -36,11 +36,15 @@ const rr = this.root.getBoundingClientRect(); this.ox = rr.left; this.oy = rr.to
 if (!this.rest) this.T += dt;
 /* parallax: each layer of a collage travels its own distance, in px, between entering the window and leaving it; at mid-window everything is exactly where it was composed */
 const still = this.mq.matches || this.H > 2200, fit = Math.max(0.55, Math.min(1.2, this.W / 1280)) * (this.props.parallax ?? 100) / 100;
-for (const q of this.deep) { const r = q.el.parentNode.getBoundingClientRect(); if (!still && (r.bottom < -160 || r.top > this.H + 160)) continue; const t = still ? 0 : Math.max(-1, Math.min(1, (r.top + r.height / 2 - this.H / 2) / (this.H / 2 + r.height / 2))) * fit, y = t * q.k, x = -t * q.s; if (Math.abs(y - q.y) > 0.1 || Math.abs(x - q.x) > 0.1 || (!t && (q.x || q.y))) { q.x = x; q.y = y; q.el.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px'; } }
-const on = this.props.slug ?? true; this.cv.style.display = this.film.style.display = on ? 'block' : 'none'; if (on) this.runSlug(dt);
+const spot = [rr.top, rr.width, rr.height, this.H, fit, still].join(); this.tick = (this.tick || 0) + 1;
+if (spot !== this.spot || this.tick % 30 === 0) { this.spot = spot; const at = this.deep.map((q) => q.el.parentNode.getBoundingClientRect());
+this.deep.forEach((q, i) => { const r = at[i]; if (!still && (r.bottom < -160 || r.top > this.H + 160)) return; const t = still ? 0 : Math.max(-1, Math.min(1, (r.top + r.height / 2 - this.H / 2) / (this.H / 2 + r.height / 2))) * fit, y = t * q.k, x = -t * q.s; if (Math.abs(y - q.y) > 0.1 || Math.abs(x - q.x) > 0.1 || (!t && (q.x || q.y))) { q.x = x; q.y = y; q.el.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px'; } }); }
+const on = this.props.slug ?? true; this.cv.style.display = this.film.style.display = on ? 'block' : 'none'; if (!on || !this.spr.skinA.naturalWidth || !this.spr.skinB.naturalWidth) return;
+const gliding = this.W < 900 && rr.top !== this.was; this.was = rr.top; this.owe = (this.owe || 0) + dt; if (gliding || (this.W < 900 && this.owe < 0.031)) return; const pose = this.rest ? [this.W, this.H].join() : ''; if (!pose || pose !== this.pose) this.runSlug(Math.min(0.05, this.owe)); this.pose = pose; this.owe = 0;
 }
 runSlug(dt) {
 const z = Math.max(0.46, Math.min(1, 0.22 + this.W / 1500)); let s = this.slug;
+this.spr.k = Math.round(420 * Math.min(3, Math.max(2, devicePixelRatio || 1) * Math.min(1, z * 1.35))) / 420; this.spr.lo = this.spr.k / Math.min(3, Math.max(2, devicePixelRatio || 1));
 if (this.Z !== z) { if (s && this.Z) { const r = this.Z / z, dx = s.x * (r - 1), dy = s.y * (r - 1); s.x += dx; s.y += dy; s.sp.forEach((p) => { p[0] += dx; p[1] += dy; }); s.goal = null; this.trail = []; } this.Z = z; const f = this.film.style; f.transformOrigin = '0 0'; f.transform = 'scale(' + z + ')'; f.width = f.height = 100 / z + '%'; }
 const W = this.W / z, H = this.H / z, vy = -this.oy / z, vh = Math.min(this.H, 900) / z;
 if (!s) { s = this.slug = { x: W * 0.07, y: vy + Math.min(H * 0.86, 640), h: -0.25, sp: [], shy: 0, away: 0, goal: null, gt: 0, eye: 1, dist: 0 }; for (let i = 0; i < 144; i++) s.sp.push([s.x - i * 2, s.y + i * 0.4 + Math.sin(i * 0.06) * 5]); }
@@ -66,12 +70,12 @@ while (this.trail.length && (!this.trail[0] || this.T - this.trail[0][2] > 172))
 /* the eyes are quick even though the animal is not: each stalk aims at the pointer by itself */
 { const p = this.ptr, live = this.T - p.at < 9; s.aim = live ? [(p.x - (p.page ? 0 : this.ox)) / z, (p.y - (p.page ? 0 : this.oy)) / z] : null; s.dt = this.rest ? 0 : dt; s.lamp = [W * 0.7, vy + vh * 0.16]; }
 paintSlime(this.film, this.trail, this.T, this.spr, this.mem);
-this.drawSlug(s);
+if (s.y > vy - 300 && s.y < vy + H + 300) this.drawSlug(s);
 }
 drawSlug(s) {
-const cv = this.cv, c = this.cx, N = 420, k = Math.min(3, Math.max(2, devicePixelRatio || 1)), mid = s.sp[Math.min(46, s.sp.length - 1)], px = Math.round(mid[0] - N / 2), py = Math.round(mid[1] - N / 2);
-if (cv.width !== N * k) { cv.width = cv.height = N * k; } c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, N, N); c.translate(-px, -py); const z = this.Z || 1; cv.style.transformOrigin = '0 0'; cv.style.transform = 'translate3d(' + px * z + 'px,' + py * z + 'px,0) scale(' + z + ')';
-c.imageSmoothingQuality = 'high'; paintSlug(c, s, this.T, this.spr);
+const cv = this.cv, c = this.cx, N = 420, k = this.spr.k, mid = s.sp[Math.min(46, s.sp.length - 1)], px = Math.round(mid[0] - N / 2), py = Math.round(mid[1] - N / 2);
+if (cv.width !== Math.round(N * k)) { cv.width = cv.height = Math.round(N * k); } c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, N, N); c.translate(-px, -py); const z = this.Z || 1; cv.style.transformOrigin = '0 0'; cv.style.transform = 'translate3d(' + px * z + 'px,' + py * z + 'px,0) scale(' + z + ')';
+c.imageSmoothingQuality = z < 0.8 ? 'medium' : 'high'; paintSlug(c, s, this.T, this.spr);
 }
 }
 function rnd(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
@@ -81,13 +85,13 @@ function paintSlime(box, P, T, spr, mem) {
 if (!spr.wet.naturalWidth || !spr.dry.naturalWidth) return; let run = []; const seen = new Set();
 const put = (o) => { const z = o.cv.style; z.position = 'absolute'; z.left = o.x0 + 'px'; z.top = o.y0 + 'px'; z.width = o.w + 'px'; z.height = o.h + 'px'; z.opacity = 0; box.appendChild(o.cv); return o; }, drop = (m) => { m.w.cv.remove(); m.d.cv.remove(); };
 const flush = () => { for (let i = 0; i < run.length - 1; ) { const id = Math.floor(run[i][3] / 100); let j = i; while (j < run.length - 1 && Math.floor(run[j][3] / 100) === id) j++; if (j === i) j++; const j2 = Math.min(run.length - 1, j + 2), q = run.slice(i, j2 + 1), age = T - run[Math.floor((i + j) / 2)][2], full = j < run.length - 1 && j2 === j + 2; i = j; if (q.length < 3) continue; seen.add(id);
-let m = mem.get(id); if (!m || (!m.full && m.n !== q.length)) { const n = { full, n: q.length, w: put(soft(strip(spr.wet, q), q, 1, 1)), d: put(soft(strip(spr.dry, q), q, 1, 1)) }; if (m) drop(m); m = n; mem.set(id, m); }
+let m = mem.get(id); if (!m || (!m.full && m.n !== q.length)) { const n = { full, n: q.length, w: put(soft(strip(spr.wet, q, spr.k), q, 1, 1)), d: put(soft(strip(spr.dry, q, spr.k), q, 1, 1)) }; if (m) drop(m); m = n; mem.set(id, m); }
 const al = age < 55 ? 1 : Math.max(0, 1 - (age - 55) / 115), wet = Math.max(0, 0.5 - age / 90), a = (al * wet).toFixed(2), b = (al * (1 - wet)).toFixed(2); if (m.a !== a) { m.a = a; m.w.cv.style.opacity = a; } if (m.b !== b) { m.b = b; m.d.cv.style.opacity = b; } } run = []; };
 for (const p of P) { if (p) run.push(p); else flush(); } flush(); for (const [k, m] of mem) if (!seen.has(k)) { drop(m); mem.delete(k); }
 }
-function strip(im, q, d0) {
+function strip(im, q, k) {
 let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of q) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
-x0 = Math.floor(x0 - 22); y0 = Math.floor(y0 - 22); const w = Math.ceil(x1 + 22 - x0), h = Math.ceil(y1 + 22 - y0), k = Math.min(3, Math.max(2, devicePixelRatio || 1)), cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d'); c.scale(k, k); c.translate(-x0, -y0);
+x0 = Math.floor(x0 - 22); y0 = Math.floor(y0 - 22); const w = Math.ceil(x1 + 22 - x0), h = Math.ceil(y1 + 22 - y0), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); const c = cv.getContext('2d'); c.scale(cv.width / w, cv.height / h); c.translate(-x0, -y0);
 const n = q.length, N = q.map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / m, (b[0] - a[0]) / m]; });
 for (let i = 0; i < n - 1; i++) { const a = q[i], b = q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue; const g = Math.atan2(b[1] - a[1], b[0] - a[0]), R = 18, e = 0.35, ux = Math.cos(g) * e, uy = Math.sin(g) * e, m = N[i], o = N[i + 1];
 c.save(); c.beginPath(); c.moveTo(a[0] + m[0] * R - ux, a[1] + m[1] * R - uy); c.lineTo(b[0] + o[0] * R + ux, b[1] + o[1] * R + uy); c.lineTo(b[0] - o[0] * R + ux, b[1] - o[1] * R + uy); c.lineTo(a[0] - m[0] * R - ux, a[1] - m[1] * R - uy); c.closePath(); c.clip(); c.globalCompositeOperation = 'copy';
@@ -97,11 +101,11 @@ return { cv, x0, y0, w, h };
 function soft(o, q, a, b) { const c = o.cv.getContext('2d'); c.globalCompositeOperation = 'destination-out'; for (const [on, p, r] of [[a, q[0], q[1]], [b, q[q.length - 1], q[q.length - 2]]]) { if (!on) continue; const m = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, g = c.createLinearGradient(p[0], p[1], p[0] + (r[0] - p[0]) / m * 9, p[1] + (r[1] - p[1]) / m * 9); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], 22, 0, 7); c.fill(); } return o; }
 const HW = [0.42, 0.46, 0.485, 0.5, 0.54, 0.62, 0.7, 0.76, 0.785, 0.795, 0.785, 0.765, 0.745, 0.732, 0.731, 0.719, 0.71, 0.707, 0.704, 0.7, 0.698, 0.695, 0.691, 0.684, 0.667, 0.646, 0.63, 0.619, 0.606, 0.576, 0.52, 0.454, 0.399, 0.361];
 /* a tentacle: one smooth tapering shape that starts well inside the head and fades into its skin */
-function horn(c, x, y, a, bend, L, r0, r1, pass, look) {
+function horn(c, x, y, a, bend, L, r0, r1, pass, look, lo = 1) {
 const N = 22, p = []; let h = a; for (let i = 0; i <= N; i++) { p.push([x, y, h]); h += bend / N * (0.4 + 1.2 * i / N); x += Math.cos(h) * L / N; y += Math.sin(h) * L / N; }
 const rad = (f) => r1 + (r0 - r1) * Math.pow(1 - f, 2.1) + r1 * 0.34 * Math.exp(-Math.pow((f - 0.955) / 0.05, 2)), path = (g, off) => { c.beginPath(); for (const d of [-1, 1]) for (let j = 0; j <= N; j++) { const i = d < 0 ? j : N - j, q = p[i], w = rad(i / N) * g; c.lineTo(q[0] - Math.sin(q[2]) * w * d + off[0], q[1] + Math.cos(q[2]) * w * d + off[1]); } c.closePath(); };
 const e = p[N], tip = rad(1), G = (k) => { const g = c.createLinearGradient(p[0][0], p[0][1], e[0], e[1]); for (const [t, v] of k) g.addColorStop(t, v); return g; };
-if (pass === 'shadow') { c.save(); c.shadowColor = 'rgba(26,28,12,0.38)'; c.shadowBlur = 7; c.shadowOffsetY = 6; c.fillStyle = '#9b8548'; path(0.9, [0, 0]); c.fill(); c.restore(); return; }
+if (pass === 'shadow') { c.save(); c.shadowColor = 'rgba(26,28,12,0.38)'; c.shadowBlur = 7 * lo; c.shadowOffsetY = 6 * lo; c.fillStyle = '#9b8548'; path(0.9, [0, 0]); c.fill(); c.restore(); return; }
 c.fillStyle = G([[0, 'rgba(142,124,60,0)'], [0.16, 'rgba(142,124,60,0.55)'], [0.34, 'rgba(137,118,59,1)'], [0.7, 'rgba(116,97,56,1)'], [1, 'rgba(89,72,48,1)']]); path(1, [0, 0]); c.fill(); c.beginPath(); c.arc(e[0], e[1], tip, 0, 7); c.fillStyle = '#57462c'; c.fill();
 c.fillStyle = G([[0, 'rgba(171,153,89,0)'], [0.2, 'rgba(171,153,89,0.25)'], [0.45, 'rgba(166,146,88,0.75)'], [1, 'rgba(134,113,73,0.7)']]); path(0.62, [-0.25, -0.4]); c.fill();
 c.fillStyle = G([[0.2, 'rgba(250,240,190,0)'], [0.5, 'rgba(250,240,190,0.55)'], [1, 'rgba(250,240,200,0.35)']]); path(0.2, [-0.45, -0.75]); c.fill();
@@ -125,9 +129,9 @@ if (s.aim) { const dx = s.aim[0] - q[0], dy = s.aim[1] - q[1], D = Math.hypot(dx
 const w = n ? 5.4 : 4.4; k.v += ((want - k.g) * w * w - k.v * 1.9 * w) * sd; k.g += k.v * sd; k.x += (near - k.x) * (1 - Math.exp(-sd * 3));
 const g = k.g, base = d * 0.24 * (1 - 0.4 * k.x) + g * 0.42, sh = 0.92 + 0.08 * Math.sin(T * 0.36 + d * 2.2) + 0.08 * k.x; return [q[0], q[1], ha + base, g - base, 36 * e * sh + 6, 4.6, 1.72]; });
 const lips = [-1, 1].map((d) => { const q = put(Q[3], 0, d * 5); return [q[0], q[1], ha + d * 0.44, d * 0.4 + 0.22 * Math.sin(T * 0.8 + d * 1.3), 13 * e + 5, 3.6, 1.25]; });
-arms.forEach((a) => horn(c, ...a, 'shadow')); lips.forEach((a) => horn(c, ...a, 'lip'));
+arms.forEach((a) => horn(c, ...a, 'shadow', null, spr.lo)); lips.forEach((a) => horn(c, ...a, 'lip'));
 /* foot fringe and the shadow it sits in */
-c.save(); c.lineJoin = 'round'; c.shadowColor = 'rgba(22,26,10,0.42)'; c.shadowBlur = 9 ; c.shadowOffsetY = 7; outline(); c.fillStyle = '#5f5226'; c.fill(); c.restore(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(104,90,42,0.95)'; c.lineWidth = 2; outline(); c.stroke();
+c.save(); c.lineJoin = 'round'; c.shadowColor = 'rgba(22,26,10,0.42)'; c.shadowBlur = 9 * spr.lo; c.shadowOffsetY = 7 * spr.lo; outline(); c.fillStyle = '#5f5226'; c.fill(); c.restore(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(104,90,42,0.95)'; c.lineWidth = 2; outline(); c.stroke();
 c.save(); outline(); c.clip();
 const lamp = s.lamp || [0, 0], half = (x, y) => { const dx = lamp[0] - x, dy = lamp[1] - y, m = Math.hypot(dx, dy, 210), hx = dx / m, hy = dy / m, hz = 210 / m + 1, q = Math.hypot(hx, hy, hz); return [hx / q, hy / q, hz / q]; };
 for (let j = M * 2 - 1; j >= 0; j--) { const i = j / 2, i0 = Math.floor(i), f = i - i0, q0 = Q[i0], q1 = Q[Math.min(M, i0 + 1)], a0 = at(i0), a1 = at(i0 + 1), a = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * f, u = i * 11, x = i * st, hh = 2 * Math.max(5, HW[Math.min(HW.length - 1, Math.round(i / M * (HW.length - 1)))] * Hh / 2 * (len - x < 46 ? 0.45 + 0.55 * (len - x) / 46 : 1)) * 1.07 + 1.5, wA = Math.max(0, Math.min(1, 0.5 + 0.75 * (0.94 * Math.cos(a) - 0.35 * Math.sin(a)))), ww = Math.min(13, 1100 - u), dw = ww / 11 * st;
@@ -149,3 +153,6 @@ c.restore(); arms.forEach((a) => { let g = null; if (s.aim) { const z = a[2] + a
 const page = new Component({}), rest = document.getElementById('rest');
 page.changed = () => { rest.textContent = page.state.resting ? 'Wake the slug' : 'Rest the slug'; rest.setAttribute('aria-pressed', String(page.state.resting)); };
 page.setRoot(document.getElementById('page')); rest.onclick = page.toggle; page.changed(); page.componentDidMount();
+// the slug arrives once everything else has
+const fetchSlug = () => document.querySelectorAll('[data-sprite]').forEach((i) => { i.src = i.dataset.src; }), soon = () => setTimeout(fetchSlug, 250);
+if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
