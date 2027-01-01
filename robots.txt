@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mollyblank.github.io/sitemap.xml
