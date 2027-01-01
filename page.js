@@ -1,4 +1,4 @@
-// slug, parallax and the handiwork gallery
+// slug and parallax
 class DCLogic { constructor(p) { this.props = p || {}; } setState(f) { this.state = { ...this.state, ...(typeof f === 'function' ? f(this.state) : f) }; this.changed && this.changed(); } }
 class Component extends DCLogic {
 constructor(props) {
@@ -15,15 +15,14 @@ componentDidMount() {
 const R = this.root; if (!R) return;
 this.cv = R.querySelector('[data-life]'); this.cx = this.cv.getContext('2d'); this.film = R.querySelector('[data-slime]');
 this.spr = {}; R.querySelectorAll('[data-sprite]').forEach((i) => { this.spr[i.dataset.sprite] = i; });
-this.deep = [...R.querySelectorAll('[data-depth]')].map((el) => ({ el, k: +el.dataset.depth, y: 0 }));
+this.deep = [...R.querySelectorAll('[data-depth],[data-slide]')].map((el) => ({ el, k: +el.dataset.depth || 0, s: +el.dataset.slide || 0, x: 0, y: 0 }));
 this.ptr = { x: 0, y: 0, at: -1e9, page: false }; this.T = 0; this.last = 0; this.trail = []; this.mem = new Map(); this.slug = null;
 /* a mouse is followed where it is on screen; a finger leaves a spot on the page to crawl to */
 this.onMove = (e) => { const p = this.ptr, r = R.getBoundingClientRect(); p.page = e.pointerType !== 'mouse'; p.x = e.clientX - (p.page ? r.left : 0); p.y = e.clientY - (p.page ? r.top : 0); p.at = this.T; };
-this.onDown = (e) => { this.onMove(e); const r = R.getBoundingClientRect(); if (this.slug && Math.hypot(this.slug.x - e.clientX + r.left, this.slug.y - e.clientY + r.top) < 70) this.slug.shy = 2.6; };
+this.onDown = (e) => { this.onMove(e); const r = R.getBoundingClientRect(); const z = this.Z || 1; if (this.slug && Math.hypot(this.slug.x * z - e.clientX + r.left, this.slug.y * z - e.clientY + r.top) < 70 * z) this.slug.shy = 2.6; };
 this.onMq = () => this.setState({ resting: this.mq.matches });
 addEventListener('pointermove', this.onMove, { passive: true }); addEventListener('pointerdown', this.onDown, { passive: true });
 if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
-this.gallery();
 const loop = (now) => { this.raf = requestAnimationFrame(loop); if (innerHeight > 2200 && now - this.last < 32) return; const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016); this.last = now; this.frame(dt); };
 this.raf = requestAnimationFrame(loop);
 }
@@ -32,36 +31,24 @@ cancelAnimationFrame(this.raf); removeEventListener('pointermove', this.onMove);
 if (this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
 if (this.film) this.film.textContent = '';
 }
-/* fixations: swipe, scroll, arrows or the timeline; it opens on the current one */
-gallery() {
-const R = this.root, g = R.querySelector('[data-gallery]'); if (!g) return;
-const S = [...g.querySelectorAll('[data-slide]')], stops = [...R.querySelectorAll('[data-go]')], arr = [...R.querySelectorAll('[data-step]')]; let cur = 0;
-const left = (i) => S[i].offsetLeft - S[0].offsetLeft, mark = (i) => { cur = i; stops.forEach((b, k) => b.setAttribute('aria-current', String(k === i))); arr.forEach((b) => b.setAttribute('aria-disabled', String(+b.dataset.step < 0 ? i === 0 : i === S.length - 1))); const ol = R.querySelector('[data-line]'), li = stops[i] && stops[i].parentNode; if (ol && li && ol.scrollWidth > ol.clientWidth + 2) ol.scrollTo({ left: li.offsetLeft - ol.clientWidth / 3, behavior: 'smooth' }); };
-const go = (i) => { i = Math.max(0, Math.min(S.length - 1, i)); g.scrollTo({ left: left(i), behavior: this.mq.matches ? 'auto' : 'smooth' }); mark(i); this.hold = Date.now() + 700; };
-stops.forEach((b) => { b.onclick = () => go(+b.dataset.go); }); arr.forEach((b) => { b.onclick = () => go(cur + +b.dataset.step); });
-g.addEventListener('scroll', () => { if (Date.now() < (this.hold || 0)) return; let b = 0, m = 1e9; S.forEach((_, i) => { const d = Math.abs(left(i) - g.scrollLeft); if (d < m) { m = d; b = i; } }); if (g.scrollLeft + g.clientWidth >= g.scrollWidth - 4) b = S.length - 1; if (b !== cur) mark(b); }, { passive: true });
-mark(0);
-/* inside each fixation: pick a photo, or press the big one for the next */
-S.forEach((el) => { const shots = [...el.querySelectorAll('[data-shot]')], picks = [...el.querySelectorAll('[data-pick]')]; let n = 0; const show = (k) => { n = (k + shots.length) % shots.length; shots.forEach((x, i) => { x.hidden = i !== n; }); picks.forEach((b, i) => b.setAttribute('aria-current', String(i === n))); }; picks.forEach((b, i) => { b.onclick = () => show(i); }); shots.forEach((x) => { if (x.tagName === 'IMG' && shots.length > 1) { x.style.cursor = 'pointer'; x.onclick = () => show(n + 1); } }); });
-/* daylight on the left, headlights on the right */
-R.querySelectorAll('[data-compare]').forEach((el) => { const lit = el.querySelector('[data-lit]'), bar = el.querySelector('[data-bar]'), inp = el.querySelector('input'); let held = false; const set = (v) => { v = Math.max(0, Math.min(100, v)); lit.style.clipPath = 'inset(0 0 0 ' + v + '%)'; bar.style.left = v + '%'; inp.value = v; }; const at = (e) => { const r = el.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); }; el.onpointerdown = (e) => { held = true; el.setPointerCapture(e.pointerId); at(e); }; el.onpointermove = (e) => { if (held) at(e); }; el.onpointerup = el.onpointercancel = () => { held = false; }; inp.oninput = () => set(+inp.value); });
-}
 frame(dt) {
 const rr = this.root.getBoundingClientRect(); this.ox = rr.left; this.oy = rr.top; this.W = rr.width; this.H = innerHeight; this.rest = this.state.resting;
 if (!this.rest) this.T += dt;
-/* mild parallax: pieces slip a few pixels against each other as the page scrolls */
-const still = this.mq.matches || this.H > 2200;
-for (const q of this.deep) { const r = q.el.parentNode.getBoundingClientRect(); if (!still && (r.bottom < -200 || r.top > this.H + 200)) continue; const y = still ? 0 : Math.max(-36, Math.min(36, (r.top + r.height / 2 - this.H / 2) * q.k)); if (Math.abs(y - q.y) > 0.1 || (y === 0 && q.y)) { q.y = y; q.el.style.translate = '0 ' + y.toFixed(2) + 'px'; } }
+/* parallax: each layer of a collage travels its own distance, in px, between entering the window and leaving it; at mid-window everything is exactly where it was composed */
+const still = this.mq.matches || this.H > 2200, fit = Math.max(0.55, Math.min(1.2, this.W / 1280)) * (this.props.parallax ?? 100) / 100;
+for (const q of this.deep) { const r = q.el.parentNode.getBoundingClientRect(); if (!still && (r.bottom < -160 || r.top > this.H + 160)) continue; const t = still ? 0 : Math.max(-1, Math.min(1, (r.top + r.height / 2 - this.H / 2) / (this.H / 2 + r.height / 2))) * fit, y = t * q.k, x = -t * q.s; if (Math.abs(y - q.y) > 0.1 || Math.abs(x - q.x) > 0.1 || (!t && (q.x || q.y))) { q.x = x; q.y = y; q.el.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px'; } }
 const on = this.props.slug ?? true; this.cv.style.display = this.film.style.display = on ? 'block' : 'none'; if (on) this.runSlug(dt);
 }
 runSlug(dt) {
-let s = this.slug; const W = this.W, H = this.H, vy = -this.oy, vh = Math.min(H, 900);
+const z = Math.max(0.46, Math.min(1, 0.22 + this.W / 1500)); let s = this.slug;
+if (this.Z !== z) { if (s && this.Z) { const r = this.Z / z, dx = s.x * (r - 1), dy = s.y * (r - 1); s.x += dx; s.y += dy; s.sp.forEach((p) => { p[0] += dx; p[1] += dy; }); s.goal = null; this.trail = []; } this.Z = z; const f = this.film.style; f.transformOrigin = '0 0'; f.transform = 'scale(' + z + ')'; f.width = f.height = 100 / z + '%'; }
+const W = this.W / z, H = this.H / z, vy = -this.oy / z, vh = Math.min(this.H, 900) / z;
 if (!s) { s = this.slug = { x: W * 0.07, y: vy + Math.min(H * 0.86, 640), h: -0.25, sp: [], shy: 0, away: 0, goal: null, gt: 0, eye: 1, dist: 0 }; for (let i = 0; i < 144; i++) s.sp.push([s.x - i * 2, s.y + i * 0.4 + Math.sin(i * 0.06) * 5]); }
 if (!this.rest) {
 s.away = (s.y < vy - 160 || s.y > vy + H + 160) ? s.away + dt : 0;
 if (s.away > 2) { const L = Math.random() < 0.5; s.x = L ? -40 : W + 40; s.y = vy + vh * (0.35 + Math.random() * 0.5); s.h = L ? 0 : Math.PI; s.sp = []; for (let i = 0; i < 144; i++) s.sp.push([s.x - Math.cos(s.h) * i * 2, s.y]); s.away = 0; s.goal = null; this.trail.push(null); }
 const chase = this.T - this.ptr.at < 20; let gx, gy;
-if (chase) { gx = this.ptr.x - (this.ptr.page ? 0 : this.ox); gy = this.ptr.y - (this.ptr.page ? 0 : this.oy); }
+if (chase) { gx = (this.ptr.x - (this.ptr.page ? 0 : this.ox)) / z; gy = (this.ptr.y - (this.ptr.page ? 0 : this.oy)) / z; }
 else { if (!s.goal || this.T > s.gt || Math.hypot(s.goal[0] - s.x, s.goal[1] - s.y) < 70) { s.goal = [W * (0.08 + Math.random() * 0.84), vy + vh * (0.12 + Math.random() * 0.78)]; s.gt = this.T + 30; } gx = s.goal[0]; gy = s.goal[1]; }
 const D = Math.hypot(gx - s.x, gy - s.y); let da = Math.atan2(gy - s.y, gx - s.x) - s.h; da = Math.atan2(Math.sin(da), Math.cos(da));
 s.shy = Math.max(0, s.shy - dt); s.eye += ((s.shy > 0 ? 0.1 : 1) - s.eye) * (1 - Math.exp(-dt * (s.shy > 0 ? 6 : 0.9)));
@@ -77,13 +64,13 @@ const e = s.sp[Math.min(104, s.sp.length - 1)], l = this.trail[this.trail.length
 while (this.trail.length && (!this.trail[0] || this.T - this.trail[0][2] > 172)) this.trail.shift();
 }
 /* the eyes are quick even though the animal is not: each stalk aims at the pointer by itself */
-{ const p = this.ptr, live = this.T - p.at < 9; s.aim = live ? [p.x - (p.page ? 0 : this.ox), p.y - (p.page ? 0 : this.oy)] : null; s.dt = this.rest ? 0 : dt; s.lamp = [W * 0.7, vy + vh * 0.16]; }
+{ const p = this.ptr, live = this.T - p.at < 9; s.aim = live ? [(p.x - (p.page ? 0 : this.ox)) / z, (p.y - (p.page ? 0 : this.oy)) / z] : null; s.dt = this.rest ? 0 : dt; s.lamp = [W * 0.7, vy + vh * 0.16]; }
 paintSlime(this.film, this.trail, this.T, this.spr, this.mem);
 this.drawSlug(s);
 }
 drawSlug(s) {
 const cv = this.cv, c = this.cx, N = 420, k = Math.min(3, Math.max(2, devicePixelRatio || 1)), mid = s.sp[Math.min(46, s.sp.length - 1)], px = Math.round(mid[0] - N / 2), py = Math.round(mid[1] - N / 2);
-if (cv.width !== N * k) { cv.width = cv.height = N * k; } c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, N, N); c.translate(-px, -py); cv.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
+if (cv.width !== N * k) { cv.width = cv.height = N * k; } c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, N, N); c.translate(-px, -py); const z = this.Z || 1; cv.style.transformOrigin = '0 0'; cv.style.transform = 'translate3d(' + px * z + 'px,' + py * z + 'px,0) scale(' + z + ')';
 c.imageSmoothingQuality = 'high'; paintSlug(c, s, this.T, this.spr);
 }
 }
