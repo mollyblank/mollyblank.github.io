@@ -34,6 +34,7 @@ a,.post h4,.go .lk{transition:text-decoration-thickness .16s ease-out,color .16s
 .go:hover{background:none!important}.go:hover .lk{text-decoration-thickness:3px!important}
 /* the shade behind the links begins under the lowest point of the ridge, so it never tints the white above */
 .ridgefoot{--links:max(140px,300px - 12vw);--fade:clamp(36px,max(296px - 25vw,26vw - 232px),130px)}
+@media (max-width:599px){.ridgelinks{flex-direction:column;align-items:flex-start;gap:12px!important}}
 .ridgefoot a:hover{color:#d9f5b0!important}
 @media (min-width:740px) and (max-width:1100px){.hero-text p{max-width:min(25.5em,calc(100vw - var(--u) * 430 - 84px))!important}}
 @media (min-width:600px) and (max-width:739px){
@@ -135,7 +136,7 @@ a,.post h4,.go .lk{transition:text-decoration-thickness .16s ease-out,color .16s
 </div>
 </div>
 <div data-site="ridge" style="position: relative; z-index: 2; width: 100%; margin-top: calc(64px + var(--u) * 52); display: grid; grid-template-columns: minmax(0, 1fr)"><picture style="display:contents"><source media="(max-width:599px)" srcset="/img/mossy-hillside-phone.webp" width="1100" height="1297"><source media="(max-width:999px)" srcset="/img/mossy-hillside-tablet.webp" width="1600" height="1084"><img loading="lazy" decoding="async" src="/img/mossy-hillside.webp" width="2576" height="1120" alt="A steep hillside of bright moss and dark rock, its ridge meeting the white of the page" style="grid-area: 1 / 1; width: 100%; height: 100%; aspect-ratio: 1280 / 500; object-fit: cover; object-position: 50% 0; display: block" data-depth="70"></picture>
-<footer class="ridgefoot" style="grid-area: 1 / 1; align-self: end; position: relative; box-sizing: border-box; padding: max(140px, calc(300px - 12vw)) max(32px, calc(50% - var(--w) / 2 + 32px)) 84px; display: flex; flex-direction: column; gap: 28px; color: #ffffff; background: linear-gradient(to bottom, rgba(12,20,6,0) 0, rgba(12,20,6,0) calc(var(--links) - var(--fade)), rgba(12,20,6,0.68) calc(var(--links) + (130px - var(--fade)) * 0.5), rgba(12,20,6,0.84) 100%)"><div style="display: flex; flex-wrap: wrap; gap: 16px 44px">
+<footer class="ridgefoot" style="grid-area: 1 / 1; align-self: end; position: relative; box-sizing: border-box; padding: max(140px, calc(300px - 12vw)) max(32px, calc(50% - var(--w) / 2 + 32px)) 84px; display: flex; flex-direction: column; gap: 28px; color: #ffffff; background: linear-gradient(to bottom, rgba(12,20,6,0) 0, rgba(12,20,6,0) calc(var(--links) - var(--fade)), rgba(12,20,6,0.68) calc(var(--links) + (130px - var(--fade)) * 0.5), rgba(12,20,6,0.84) 100%)"><div class="ridgelinks" style="display: flex; flex-wrap: wrap; gap: 16px 44px">
 <a class="go" href="https://echolabs.org" style="display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: #ffffff; text-decoration: none"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" fill="#0D0F0E" style="flex: none; display: block"><rect width="32" height="32" fill="#A4FF50"></rect><svg x="4.5" y="4.5" width="11" height="11" viewBox="0 0 56.693 56.693"><polygon points="56.693 0 54.218 0 0 54.217 0 56.693 2.474 56.693 56.693 2.475 56.693 0"></polygon>
   <polygon points="43.357 0 0 43.356 0 48.306 48.307 0 43.357 0"></polygon>
   <polygon points="32.496 0 0 32.495 0 37.444 37.445 0 32.496 0"></polygon>
