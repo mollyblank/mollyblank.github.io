@@ -37,7 +37,7 @@ if (!this.rest) this.T += dt;
 /* parallax: each layer of a collage travels its own distance, in px, between entering the window and leaving it; at mid-window everything is exactly where it was composed */
 const still = this.mq.matches || this.H > 2200, fit = Math.max(0.55, Math.min(1.2, this.W / 1280)) * (this.props.parallax ?? 100) / 100;
 const spot = [rr.top, rr.width, rr.height, this.H, fit, still].join(); this.tick = (this.tick || 0) + 1;
-if (spot !== this.spot || this.tick % 30 === 0) { this.spot = spot; const at = this.deep.map((q) => q.el.parentNode.getBoundingClientRect());
+if (spot !== this.spot || this.tick % 30 === 0) { this.spot = spot; const at = this.deep.map((q) => (q.el.closest('picture') || q.el).parentNode.getBoundingClientRect());
 this.deep.forEach((q, i) => { const r = at[i]; if (!still && (r.bottom < -160 || r.top > this.H + 160)) return; const t = still ? 0 : Math.max(-1, Math.min(1, (r.top + r.height / 2 - this.H / 2) / (this.H / 2 + r.height / 2))) * fit, y = t * q.k, x = -t * q.s; if (Math.abs(y - q.y) > 0.1 || Math.abs(x - q.x) > 0.1 || (!t && (q.x || q.y))) { q.x = x; q.y = y; q.el.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px'; } }); }
 const on = this.props.slug ?? true; this.cv.style.display = this.film.style.display = on ? 'block' : 'none'; if (!on || !this.spr.skinA.naturalWidth || !this.spr.skinB.naturalWidth) return;
 const gliding = this.W < 900 && rr.top !== this.was; this.was = rr.top; this.owe = (this.owe || 0) + dt; if (gliding || (this.W < 900 && this.owe < 0.031)) return; const pose = this.rest ? [this.W, this.H].join() : ''; if (!pose || pose !== this.pose) this.runSlug(Math.min(0.05, this.owe)); this.pose = pose; this.owe = 0;
